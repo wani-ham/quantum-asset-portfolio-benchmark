@@ -5,7 +5,7 @@ from qiskit.quantum_info import Statevector
 
 from qpb.metrics import evaluate
 from qpb.problem import brute_force
-from qpb.solvers.qaoa import (build_problem, counts_to_samples, dicke_circuit,
+from qpb.solvers.qaoa import (build_problem, counts_to_samples, cvar_from_probs, dicke_circuit,
                               dicke_vector, qaoa, qaoa_circuit, ring_pairs)
 from test_problem import random_instance
 
@@ -72,3 +72,22 @@ def test_qaoa_optimizes_and_samples_consistently(mixer):
     assert m["p_optimal"] == pytest.approx(res.params["p_optimal_exact"], abs=0.03)
     if mixer == "xy":
         assert m["p_feasible"] == 1.0
+
+
+def test_cvar_from_probs():
+    e = np.array([3.0, 1.0, 2.0, 0.0])
+    p = np.array([0.4, 0.3, 0.2, 0.1])
+    assert cvar_from_probs(p, e, 1.0) == pytest.approx(p @ e)
+    assert cvar_from_probs(p, e, 0.1) == pytest.approx(0.0)          # only the best state
+    assert cvar_from_probs(p, e, 0.2) == pytest.approx((0.1 * 0 + 0.1 * 1) / 0.2)  # partial
+    with pytest.raises(ValueError):
+        cvar_from_probs(p, e, 0.0)
+
+
+def test_cvar_qaoa_runs_and_reports_both_objectives():
+    inst = random_instance(5, 1)
+    inst.exact = brute_force(inst).to_dict(inst.tickers)
+    res = qaoa(inst, p=1, mixer="xy", shots=500, alpha=0.2, sampler="statevector")
+    assert res.solver == "qaoa_xy_p1_cvar0.2"
+    # CVaR of the lowest 20% is at most the full expectation
+    assert res.params["objective"] <= res.params["expectation"] + 1e-12

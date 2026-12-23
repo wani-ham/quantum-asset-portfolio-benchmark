@@ -93,6 +93,31 @@ class QAOAProblem:
         p = np.abs(self.state(gammas, betas)) ** 2
         return float(p @ self.energies)
 
+    def cvar(self, gammas, betas, alpha: float) -> float:
+        """Mean energy of the lowest-energy `alpha` fraction of the output
+        distribution (Barkoutsos et al., Quantum 4, 256 (2020)). alpha=1 is <E>."""
+        return cvar_from_probs(np.abs(self.state(gammas, betas)) ** 2, self.energies,
+                               alpha, self._order)
+
+    @property
+    def _order(self) -> np.ndarray:
+        if not hasattr(self, "_order_cache"):
+            self._order_cache = np.argsort(self.energies, kind="stable")
+        return self._order_cache
+
+
+def cvar_from_probs(probs: np.ndarray, energies: np.ndarray, alpha: float,
+                    order: np.ndarray | None = None) -> float:
+    """CVaR_alpha: average energy over the best `alpha` of probability mass
+    (the boundary state counted fractionally)."""
+    if not 0 < alpha <= 1:
+        raise ValueError("alpha must be in (0, 1]")
+    order = np.argsort(energies, kind="stable") if order is None else order
+    p, e = probs[order], energies[order]
+    before = np.concatenate([[0.0], np.cumsum(p)[:-1]])
+    w = np.clip(alpha - before, 0.0, p)       # mass of each state inside the tail
+    return float(w @ e / alpha)
+
 
 def build_problem(inst: Instance, mixer: str, penalty_factor: float = 1.1):
     """Return (QAOAProblem, QUBO). The xy mixer uses the QUBO without penalty."""
@@ -116,13 +141,16 @@ def _gamma_scale(prob: QAOAProblem) -> float:
 
 
 def optimize_angles(prob: QAOAProblem, p: int, grid: int = 24, seed: int = 0,
-                    maxiter: int = 400, restarts: int = 10, keep: int = 3) -> tuple[np.ndarray, np.ndarray, float, int]:
+                    maxiter: int = 400, restarts: int = 10, keep: int = 3,
+                    alpha: float = 1.0) -> tuple[np.ndarray, np.ndarray, float, int]:
     """Layer by layer: grid search + local optimization for p=1, then for each
     extra layer start from the INTERP extrapolation of the previous optimum
     (Zhou et al., PRX 10, 021067) of the `keep` best previous solutions, a
     perturbed copy of each, and `restarts` random starting points.
 
-    Returns (gammas, betas, expectation, number of expectation evaluations).
+    Minimizes CVaR_alpha of the energy; alpha=1 (default) is the plain expectation.
+
+    Returns (gammas, betas, objective value, number of evaluations).
     """
     rng = np.random.default_rng(seed)
     g_max = 2.0 * _gamma_scale(prob)
@@ -132,7 +160,9 @@ def optimize_angles(prob: QAOAProblem, p: int, grid: int = 24, seed: int = 0,
         nonlocal evals
         evals += 1
         k = len(theta) // 2
-        return prob.expectation(theta[:k], theta[k:])
+        if alpha >= 1:
+            return prob.expectation(theta[:k], theta[k:])
+        return prob.cvar(theta[:k], theta[k:], alpha)
 
     def local(theta0):
         r = minimize(f, theta0, method="COBYLA", options={"maxiter": maxiter, "rhobeg": 0.1})
@@ -251,15 +281,18 @@ def counts_to_samples(counts: dict[str, int], n: int) -> np.ndarray:
 # --- Solver ------------------------------------------------------------------
 
 def qaoa(inst: Instance, p: int = 2, mixer: str = "x", shots: int = 4096, seed: int = 0,
-         penalty_factor: float = 1.1, sampler: str = "aer", restarts: int = 10) -> SolverResult:
+         penalty_factor: float = 1.1, sampler: str = "aer", restarts: int = 10,
+         alpha: float = 1.0) -> SolverResult:
     """Optimize angles on the exact statevector, then sample the circuit.
 
     sampler="aer": run the Qiskit circuit on AerSimulator (the hardware path).
     sampler="statevector": draw shots from the numpy state (faster for large n).
+    alpha < 1: optimize CVaR_alpha instead of the expectation.
     """
     t0 = time.perf_counter()
     prob, qubo = build_problem(inst, mixer, penalty_factor)
-    gammas, betas, exp_val, evals = optimize_angles(prob, p, seed=seed, restarts=restarts)
+    gammas, betas, obj_val, evals = optimize_angles(prob, p, seed=seed, restarts=restarts,
+                                                    alpha=alpha)
     t_opt = time.perf_counter() - t0
 
     probs = np.abs(prob.state(gammas, betas)) ** 2
@@ -281,11 +314,12 @@ def qaoa(inst: Instance, p: int = 2, mixer: str = "x", shots: int = 4096, seed: 
     opt = np.array(inst.exact["x"]) if inst.exact else None
     opt_index = int((opt * (1 << np.arange(inst.n))).sum()) if opt is not None else None
     return SolverResult(
-        f"qaoa_{mixer}_p{p}", inst.name, SampleSet.from_samples(samples),
+        f"qaoa_{mixer}_p{p}" + (f"_cvar{alpha:g}" if alpha < 1 else ""), inst.name, SampleSet.from_samples(samples),
         time.perf_counter() - t0,
         {"p": p, "mixer": mixer, "shots": shots, "seed": seed, "sampler": sampler,
          "penalty": qubo.penalty, "gammas": gammas.tolist(), "betas": betas.tolist(),
-         "expectation": exp_val, "evals": evals, "restarts": restarts, "optimize_s": t_opt,
+         "alpha": alpha, "objective": obj_val,
+         "expectation": float(probs @ prob.energies), "evals": evals, "restarts": restarts, "optimize_s": t_opt,
          # exact probability of the optimum in the ideal state (no shot noise)
          "p_optimal_exact": float(probs[opt_index]) if opt_index is not None else None,
          "depth": qc.depth(), "two_qubit_gates": int(ops.get("rzz", 0) + ops.get("xx_plus_yy", 0)),
