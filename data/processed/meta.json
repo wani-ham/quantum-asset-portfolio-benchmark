@@ -1,0 +1,32 @@
+{
+  "tickers": [
+    "AAPL",
+    "MSFT",
+    "NVDA",
+    "GOOGL",
+    "META",
+    "AMZN",
+    "HD",
+    "JPM",
+    "BAC",
+    "GS",
+    "XOM",
+    "CVX",
+    "JNJ",
+    "PFE",
+    "UNH",
+    "PG",
+    "KO",
+    "WMT",
+    "CAT",
+    "NEE"
+  ],
+  "trading_days": 252,
+  "return_type": "log",
+  "n_returns": 1254,
+  "first_return_date": "2021-01-05",
+  "last_return_date": "2025-12-31",
+  "prices_fetched_at": "2026-12-23T15:17:04+00:00",
+  "sigma_min_eigenvalue": 0.009387076310853318,
+  "sigma_condition_number": 68.31733646260189
+}

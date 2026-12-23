@@ -1,0 +1,32 @@
+# Data settings for the benchmark. Changing anything here means re-running
+# scripts/01_fetch_data.py and scripts/02_estimate.py.
+
+# 20 large-cap US stocks across sectors. Order matters: it fixes asset indices.
+tickers:
+  - AAPL   # tech
+  - MSFT
+  - NVDA
+  - GOOGL  # communication
+  - META
+  - AMZN   # consumer discretionary
+  - HD
+  - JPM    # financials
+  - BAC
+  - GS
+  - XOM    # energy
+  - CVX
+  - JNJ    # health care
+  - PFE
+  - UNH
+  - PG     # consumer staples
+  - KO
+  - WMT
+  - CAT    # industrials
+  - NEE    # utilities
+
+start: "2021-01-01"   # inclusive
+end: "2025-12-31"     # inclusive
+trading_days: 252     # for annualizing daily returns
+
+# Used later when building problem instances.
+risk_aversion: 0.5    # q in  mu.x - q * x.Sigma.x
