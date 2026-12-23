@@ -1,19 +1,14 @@
 import math
-import os
 import warnings
 import qiskit, qiskit_aer, qiskit_ibm_runtime
-from dotenv import load_dotenv
 from qiskit import QuantumCircuit
 from qiskit_aer import AerSimulator
-from qiskit_ibm_runtime import QiskitRuntimeService
 from pulser import Register, Sequence, Pulse
 from pulser.devices import AnalogDevice
 from pulser.backend import BitStrings
 from pulser_simulation import QutipBackendV2, QutipConfig
 from pulser.backends import QPUBackend
-from qpb.credentials import pasqal_connection
-
-load_dotenv()
+from qpb.credentials import ibm_service, pasqal_connection
 
 print("qiskit", qiskit.__version__, "| aer", qiskit_aer.__version__,
       "| runtime", qiskit_ibm_runtime.__version__)
@@ -26,10 +21,7 @@ result = simulator.run(qc, shots=1000).result().get_counts()
 print("Bell Counts: ", result)
 
 # IBM - Cloud account check
-instance = os.getenv("IBM_QUANTUM_INSTANCE", "")
-if not instance or "..." in instance:
-    instance = "auto"
-service = QiskitRuntimeService(instance=instance)
+service = ibm_service()
 for b in service.backends():
     print("IBM backend:", b.name, b.num_qubits, "qubits")
 

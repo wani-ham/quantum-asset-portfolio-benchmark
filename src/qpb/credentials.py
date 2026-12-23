@@ -12,12 +12,25 @@ def _require(name: str) -> str:
     return value
 
 
+def _optional(name: str) -> str | None:
+    """Return the value, or None if it's unset or still a template placeholder."""
+    value = os.getenv(name)
+    if not value or "..." in value:
+        return None
+    return value
+
+
 def ibm_service():
+    """IBM Quantum service from .env, or from the account saved with
+    QiskitRuntimeService.save_account() if IBM_QUANTUM_TOKEN is not set."""
     from qiskit_ibm_runtime import QiskitRuntimeService
+    # Instance CRN is optional: with "auto", Qiskit picks one the account can use.
+    instance = _optional("IBM_QUANTUM_INSTANCE") or "auto"
+    token = _optional("IBM_QUANTUM_TOKEN")
+    if token is None:
+        return QiskitRuntimeService(instance=instance)  # saved default account
     return QiskitRuntimeService(
-        channel="ibm_quantum_platform",
-        token=_require("IBM_QUANTUM_TOKEN"),
-        instance=_require("IBM_QUANTUM_INSTANCE"),
+        channel="ibm_quantum_platform", token=token, instance=instance
     )
 
 

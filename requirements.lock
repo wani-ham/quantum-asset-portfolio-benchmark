@@ -49,6 +49,7 @@ PySCIPOpt==6.3.0
 pyspnego==0.12.4
 pytest==9.2.0
 python-dateutil==3.0.0
+python-dotenv==1.2.4
 pytz==2026.6
 PyYAML==6.0.3
 qiskit==2.6.2
