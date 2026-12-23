@@ -27,6 +27,3 @@ tickers:
 start: "2021-01-01"   # inclusive
 end: "2025-12-31"     # inclusive
 trading_days: 252     # for annualizing daily returns
-
-# Used later when building problem instances.
-risk_aversion: 0.5    # q in  mu.x - q * x.Sigma.x

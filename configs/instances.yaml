@@ -1,0 +1,6 @@
+# Problem instances built by scripts/03_build_instances.py from data/processed.
+
+sizes: [4, 6, 8, 10, 12, 14, 16, 18, 20]  # number of assets n
+seeds: [0, 1, 2, 3, 4]                     # random asset subsets per size (n=20 has only one)
+budget_fraction: 0.5                       # budget B = floor(n * budget_fraction) assets to pick
+risk_aversion: 0.5                         # q in  maximize mu.x - q * x.Sigma.x
