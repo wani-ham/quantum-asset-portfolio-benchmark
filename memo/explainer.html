@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantum stock-picking explained</title>
+<meta name="claude:search" content="A plain-language explainer of a project that compares ordinary computers with two kinds of quantum computer on a stock-picking puzzle. It walks through each step, the decisions made and the results, with a small puzzle you can play, bar charts and simple diagrams. Dark plum page with rose highlights, like a long-form science feature.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--bg2:#24152b;--ink:#ffffff;--soft:#d9cde2;--dusk:#8f7aa8;--rose:#ff8fa3;--line:#3a2742}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(36px,5vw,72px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.band.alt{background:var(--bg2)}
+.wrap{max-width:1240px;margin:0 auto}
+.text{max-width:68ch}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0 0 .5em}
+h1{font-weight:300;font-size:clamp(36px,6vw,52px);letter-spacing:-.01em}
+h2{font-weight:300;font-size:clamp(30px,4.4vw,44px)}
+h3{font-weight:600;font-size:20px;line-height:1.25;margin-top:1.4em}
+p{margin:0 0 1em}
+b,strong{font-weight:600}
+.lede{font-size:clamp(18px,2vw,21px);color:var(--soft);max-width:60ch}
+.soft{color:var(--soft)}
+.small{font-size:14px;color:var(--dusk)}
+a{color:var(--rose)}
+em.r{font-style:normal;color:var(--rose)}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--bg);border-block:1px solid var(--line)}
+nav.scroll a{flex:none;color:var(--soft);text-decoration:none;padding:10px 12px;border-radius:8px;font-size:15px}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--bg2);color:var(--ink);outline:2px solid var(--rose)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(24px,4vw,56px);align-items:center}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.tile{border-radius:10px;padding:10px 8px 9px;background:#2b1c33;border:1px solid var(--line);text-align:center}
+.tile .t{font-family:"Inter Tight",sans-serif;font-weight:700;font-size:clamp(14px,1.6vw,17px)}
+.tile .m{font-size:13px;color:var(--dusk)}
+.tile .sw{display:block;margin:7px auto 0;width:30px;height:16px;border-radius:9px;background:#463252;position:relative}
+.tile .sw::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#8f7aa8}
+.tile.on{background:var(--rose);border-color:var(--rose);color:#1a0f1f}
+.tile.on .m{color:#4a2030}
+.tile.on .sw{background:#1a0f1f}
+.tile.on .sw::after{left:16px;background:var(--rose)}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
+.fig .n{font-family:"Inter Tight",sans-serif;font-weight:300;font-size:clamp(32px,4vw,44px);line-height:1;color:var(--rose)}
+.fig .l{font-size:14px;color:var(--soft);margin-top:6px}
+
+/* bars */
+.bars{display:grid;gap:10px;margin:18px 0 8px}
+.row{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 4.2em;gap:12px;align-items:center;font-size:15px}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 4em}.row .track{grid-column:1/-1;order:3}}
+.track{height:18px;background:#2b1c33;border-radius:4px;overflow:hidden}
+.fill{height:100%;background:var(--dusk);border-radius:4px}
+.fill.hi{background:var(--rose)}
+.val{text-align:end;font-variant-numeric:tabular-nums;color:var(--soft)}
+.grp{font-weight:600;font-size:15px;margin-top:14px;color:var(--ink)}
+
+/* steps */
+ol.steps{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:14px}
+ol.steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;padding:18px;background:var(--bg);border-radius:12px;border:1px solid var(--line)}
+.num{width:44px;height:44px;border-radius:50%;background:var(--rose);color:#1a0f1f;display:grid;place-items:center;font-weight:700;font-family:"Inter Tight",sans-serif}
+.steps h3{margin:4px 0 6px}
+.steps p{margin:0 0 .5em;color:var(--soft)}
+.steps .why{color:var(--ink)}
+.steps .why b{color:var(--rose)}
+
+/* two columns */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:20px}
+.band.alt .card{background:var(--bg)}
+.band:not(.alt) .card{background:var(--bg2)}
+
+figure{margin:20px 0}
+figure svg{width:100%;height:auto;display:block;color:var(--soft)}
+figcaption{font-size:15px;color:var(--soft);margin-top:10px}
+
+/* game */
+.picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.pick{font:inherit;color:var(--ink);background:#2b1c33;border:1px solid var(--line);border-radius:10px;padding:12px 8px;min-height:72px;cursor:pointer;text-align:center}
+.pick .t{display:block;font-weight:700;font-family:"Inter Tight",sans-serif;font-size:18px}
+.pick .m{display:block;font-size:13px;color:var(--dusk)}
+.pick[aria-pressed=true]{background:var(--rose);border-color:var(--rose);color:#1a0f1f}
+.pick[aria-pressed=true] .m{color:#4a2030}
+.pick:focus-visible,button.plain:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.out{background:var(--bg);border-radius:10px;padding:14px 16px;min-height:96px}
+.out .big{font-family:"Inter Tight",sans-serif;font-size:30px;font-weight:300;color:var(--rose)}
+button.plain{font:inherit;font-size:15px;background:transparent;color:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer;margin-right:8px;margin-top:8px}
+
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:start}
+th{color:var(--dusk);font-weight:600}
+td.bad{color:var(--dusk)}
+td.ok{color:var(--rose)}
+
+dl.gloss{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr);gap:10px 20px;margin:0}
+dl.gloss dt{font-weight:600}
+dl.gloss dd{margin:0;color:var(--soft)}
+@media(max-width:600px){dl.gloss{grid-template-columns:minmax(0,1fr)}dl.gloss dd{margin-bottom:8px}}
+ul.list{padding-left:1.2em;margin:0 0 1em}
+ul.list li{margin-bottom:.5em}
+@media(max-width:600px){table{font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.fill{transition:width .4s}}
+</style>
+</head>
+<body>
+
+<header class="band">
+ <div class="wrap hero">
+  <div>
+   <h1>Can a quantum computer pick a better stock portfolio?</h1>
+   <p class="lede">Not yet, and at this size nobody expected it to. This page explains, step by step and without jargon, how we tested three kinds of machine on the same stock-picking puzzle, what we decided along the way, and the one idea that turned a failing quantum method into the best one we have.</p>
+   <div class="figs">
+    <div class="fig"><div class="n">0.2 ms</div><div class="l">for a simple ordinary method to solve a puzzle, right 98% of the time</div></div>
+    <div class="fig"><div class="n">42%</div><div class="l">best quantum hit rate on 10-stock puzzles, from simulated atoms</div></div>
+    <div class="fig"><div class="n">1 in 252</div><div class="l">the odds a blind guess picks the best 10-stock portfolio</div></div>
+   </div>
+  </div>
+  <figure>
+   <div class="board" id="board" role="img" aria-label="Twenty stocks drawn as switches; the ten that make the best portfolio are switched on"></div>
+   <figcaption>The full puzzle: 20 real stocks, each a switch. Choose exactly 10. The ten lit up are the true best answer, found by checking all 184,756 possible choices. Under each name: its average yearly return from 2021 to 2025.</figcaption>
+  </figure>
+ </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+ <a href="#puzzle">The puzzle</a><a href="#quantum">Why quantum</a><a href="#journey">What we did</a><a href="#ordinary">Ordinary computers</a><a href="#wall">The penalty wall</a><a href="#qaoa">Quantum, type 1</a><a href="#hardware">Real hardware</a><a href="#atoms">Quantum, type 2</a><a href="#score">Scoreboard</a><a href="#caveats">Caveats and next</a><a href="#words">Word list</a>
+</nav>
+
+<section class="band" id="puzzle">
+ <div class="wrap two">
+  <div class="text">
+   <h2>The puzzle is choosing a team of stocks, not one stock</h2>
+   <p>You have a list of stocks and must pick <b>exactly half</b> of them. You want two things that pull against each other:</p>
+   <ul class="list">
+    <li><b>High return.</b> Stocks whose price grew a lot.</li>
+    <li><b>Low risk.</b> Stocks that don't all crash at the same time. Two oil companies tend to move together, so holding both is riskier than holding one oil company and one supermarket.</li>
+   </ul>
+   <p>We turn this into a single <b>score</b>: total return, minus a charge for risk. The risk charge counts how wildly each stock swings and how much each pair moves together. The best portfolio is the one with the highest score.</p>
+   <p>Why is this hard? Every extra stock doubles the number of possible picks. With 6 stocks there are only 20 valid teams of 3. With 20 stocks there are 184,756 valid teams of 10. With 100 stocks the number has 29 digits. Computers can't simply try them all once the list grows, which is where people hope quantum computers may help one day.</p>
+   <p class="small">All numbers come from five years of real daily prices (2021 to 2025) for 20 large US companies across ten industries.</p>
+  </div>
+  <div class="card">
+   <h3 style="margin-top:0">Try it: pick 3 of these 6</h3>
+   <p class="soft" style="font-size:15px">A real puzzle from the project. Tap three stocks; the score updates. Can you find the best team?</p>
+   <div class="picker" id="picker"></div>
+   <div class="out" id="out" aria-live="polite"></div>
+   <button class="plain" id="reveal" type="button">Show the best team</button><button class="plain" id="clear" type="button">Clear</button>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="quantum">
+ <div class="wrap two">
+  <div class="text">
+   <h2>A quantum computer tilts the odds; it doesn't try every answer at once</h2>
+   <p>An ordinary computer stores bits: tiny switches that are either off (0) or on (1). Our puzzle maps neatly onto switches: one per stock, on means "buy".</p>
+   <p>A quantum computer uses <b>qubits</b>. While it computes, a qubit isn't settled as on or off. When you look at it (a "measurement"), it settles, and you get one ordinary answer. Run it again, you may get a different answer. Each run is called a <b>shot</b>.</p>
+   <p>A popular myth says a quantum computer tries all answers at once and hands you the best. It doesn't. What it really does is closer to <b>loading a die</b>: a well-designed quantum program makes good answers come up more often when you measure. Success is measured as "how often does the best answer come up?"</p>
+  </div>
+  <div class="text">
+   <h3 style="margin-top:0">Two kinds of quantum machine</h3>
+   <p><b>Gate-based (IBM).</b> You program it like a recipe: a sequence of small operations, called gates, on the qubits. The recipe we use is called <b>QAOA</b>. It alternates two moves many times: "nudge toward high-scoring answers" and "shuffle to explore". A normal computer tunes how strongly to do each move.</p>
+   <p><b>Neutral atoms (Pasqal).</b> Real atoms held in place by laser beams. Each atom is a qubit. You don't write a recipe; you <b>arrange the atoms in space</b> so that the physics itself represents the puzzle, then slowly sweep a laser so the atoms settle into a low-energy, high-scoring arrangement. Like shaking a tray of marbles gently until they settle into the deepest dips.</p>
+   <p><b>Honest expectation:</b> at 20 stocks or fewer, ordinary computers win easily. The real questions are how close the quantum methods get, how fast they get worse as puzzles grow, and how much today's hardware noise hurts.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="journey">
+ <div class="wrap">
+  <h2>What we did, in order, and why</h2>
+  <p class="lede">Each step answered one question and led to the next. The highlighted line in each step is the decision made there.</p>
+  <ol class="steps" id="steps"></ol>
+ </div>
+</section>
+
+<section class="band alt" id="ordinary">
+ <div class="wrap two">
+  <div class="text">
+   <h2>Ordinary computers solve these puzzles almost instantly</h2>
+   <p>Before testing quantum machines we needed a fair yardstick. We built four ordinary methods and ran them on all 41 puzzles (sizes 4 to 20 stocks, several random puzzles per size).</p>
+   <ul class="list">
+    <li><b>Check everything.</b> Tries every valid team. Slow in principle, but at 20 stocks it takes a fraction of a second. This is our answer key.</li>
+    <li><b>Greedy.</b> Adds whichever stock improves the score most, one at a time. Under a millisecond; right on 40 of 41 puzzles. It missed one where the best and second-best teams differ by 0.1%.</li>
+    <li><b>Swap search.</b> Starts with a random valid team, then keeps trying "drop one, add one" swaps, accepting some worse swaps early so it doesn't get stuck. Essentially always right.</li>
+    <li><b>Flip search.</b> The same idea, but flips one switch at a time, using the exact scoring the quantum machines use. It <b>failed badly</b>. Why it failed became the main story of the project.</li>
+   </ul>
+  </div>
+  <div>
+   <h3 style="margin-top:0">How often each method found the best team</h3>
+   <div class="bars" id="bars-classical"></div>
+   <p class="small">Average over all 41 puzzles; for the two search methods, the share of attempts ending on the best team.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="wall">
+ <div class="wrap two">
+  <div class="text">
+   <h2>The "pick exactly half" rule builds walls</h2>
+   <p>Quantum machines can't be told "pick exactly 10". They only know how to find <b>low energy</b> (think: low ground, where marbles roll to). So the rule has to be baked into the energy as a <b>penalty</b>: any pick with the wrong number of stocks gets a big extra cost.</p>
+   <p>Here's the catch. To go from one valid team to another, you must drop one stock and add one. If you can only flip one switch at a time, the first flip always lands you on a team with the wrong size, which costs the penalty. So <b>every valid team sits in its own pit, ringed by a wall</b>. The flip search falls into the nearest pit and can't climb out.</p>
+   <p>The swap search does both changes in one move, so it never meets the wall.</p>
+   <p class="why"><b>Decision:</b> the difficulty here comes from <em class="r">how the rule is encoded</em>, not from the puzzle. So for each quantum method we tried two versions: one with the penalty, and one designed to respect the rule by construction.</p>
+  </div>
+  <figure>
+   <svg viewBox="0 0 560 300" role="img" aria-label="Energy landscape: two valid teams sit in pits separated by a tall wall of invalid team sizes; a one-flip path climbs the wall, a swap path jumps directly across">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff8fa3"/></marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+    <path d="M20 250 C60 250 70 210 100 210 C130 210 140 250 160 250 L170 250 C190 250 200 60 280 60 C360 60 370 250 390 250 L400 250 C420 250 430 230 460 230 C490 230 500 250 540 250" fill="none" stroke="currentColor" stroke-width="2.5"/>
+    <path d="M160 250 C190 250 200 60 280 60 C360 60 370 250 400 250 Z" fill="#8f7aa8" opacity=".25"/>
+    <circle cx="130" cy="238" r="11" fill="#ff8fa3"/>
+    <text x="130" y="282" text-anchor="middle" font-size="14" fill="currentColor">valid team A</text>
+    <circle cx="430" cy="238" r="11" fill="none" stroke="#ff8fa3" stroke-width="2.5"/>
+    <text x="430" y="282" text-anchor="middle" font-size="14" fill="currentColor">valid team B (better)</text>
+    <text x="280" y="140" text-anchor="middle" font-size="14" fill="currentColor">wrong number</text>
+    <text x="280" y="158" text-anchor="middle" font-size="14" fill="currentColor">of stocks:</text>
+    <text x="280" y="176" text-anchor="middle" font-size="14" fill="currentColor">penalty</text>
+    <path d="M142 228 C170 160 200 80 245 62" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 5" marker-end="url(#ar2)"/>
+    <text x="150" y="120" font-size="13" fill="currentColor" text-anchor="end">one flip: uphill</text>
+    <path d="M140 222 Q280 -10 420 222" fill="none" stroke="#ff8fa3" stroke-width="2.5" marker-end="url(#ar)"/>
+    <text x="280" y="38" text-anchor="middle" font-size="14" fill="#ff8fa3">swap: drop one, add one</text>
+   </svg>
+   <figcaption>Lower means better. A one-flip move from team A has to climb the penalty wall; a swap jumps straight to team B.</figcaption>
+  </figure>
+ </div>
+</section>
+
+<section class="band alt" id="qaoa">
+ <div class="wrap two">
+  <div class="text">
+   <h2>Gate-based quantum: the version that respects the rule wins clearly</h2>
+   <p>We ran QAOA on a simulated, noise-free quantum computer (a normal laptop pretending to be a perfect quantum chip). This only works for small puzzles, so we stopped at 10 stocks.</p>
+   <p><b>Penalty version.</b> Its shuffle move flips single switches, so it meets the wall. It spent its effort learning the size rule: with 3 rounds it produced the right number of stocks 89% to 98% of the time, but the teams it chose were no better than random valid teams.</p>
+   <p><b>Swap version.</b> It starts from an even blend of all valid teams (a special starting state called a <b>Dicke state</b>), and its shuffle move swaps stocks, so it never leaves the valid teams. It found the best team far more often.</p>
+   <p><b>Rounds</b> (written p): each round is one "nudge + shuffle" pair. More rounds help, but each adds work for the chip.</p>
+   <p><b>Both get worse as puzzles grow.</b> At 10 stocks, even the swap version finds the best team only 14% of the time, though still 34 times more often than guessing.</p>
+  </div>
+  <div>
+   <h3 style="margin-top:0">How often the best team came up (3 rounds)</h3>
+   <div id="bars-qaoa"></div>
+   <p class="small">Average of 5 puzzles per size; 4,096 shots each. "Blind guess" picks a random valid team.</p>
+   <h3>Tried and dropped: tuning for the best shots only</h3>
+   <p class="soft">A known trick (called CVaR) tunes the recipe to improve only the best 10% of shots instead of the average. It made the swap version <b>worse</b>, sometimes down to blind guessing. The reason: once the best team comes up 10% of the time, the "best 10%" is already perfect, so the tuner has no reason to improve further. We kept the original tuning and recorded this as a useful negative result.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="hardware">
+ <div class="wrap two">
+  <div class="text">
+   <h2>On a real IBM chip, most of these recipes would drown in noise</h2>
+   <p>Real quantum chips make small mistakes on every operation. We used a saved copy of the specs of IBM's 156-qubit <b>ibm_fez</b> chip to see how long our recipes become once adapted to it, without spending any real machine time.</p>
+   <p>Two things make them much longer:</p>
+   <ul class="list">
+    <li><b>Wiring.</b> In our puzzle every stock interacts with every other, but on the chip each qubit only touches 2 or 3 neighbours. Data has to be passed along like a bucket chain, which multiplied the work by about 4.</li>
+    <li><b>The even blend of valid teams</b> that the swap version needs is expensive to set up: at 10 stocks it takes 471 operations before the real work even starts.</li>
+   </ul>
+   <p>From the chip's error rates we estimated the chance that a single shot runs <b>with no mistake at all</b>. Below about 1%, the answer is mostly noise.</p>
+   <p class="why"><b>Decision:</b> real-hardware runs are only worth trying for small puzzles, about 8 to 10 stocks for the swap version and 12 to 14 for the penalty version, with 1 or 2 rounds. Nothing has been run on real hardware yet.</p>
+  </div>
+  <div>
+   <h3 style="margin-top:0">Chance a shot runs error-free on ibm_fez</h3>
+   <div id="bars-hw"></div>
+   <p class="small">Estimates from the chip's published error rates, 1 round. The count is two-qubit operations, the error-prone kind.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="atoms">
+ <div class="wrap">
+  <h2>Neutral atoms: a failure, then the best result of the project</h2>
+  <div class="two">
+   <div class="text">
+    <h3 style="margin-top:0">Attempt 1: copy the penalty puzzle into atoms. It failed.</h3>
+    <p>In this machine, how strongly two atoms affect each other depends on <b>distance</b>: very strong when close, and 64 times weaker each time the distance doubles. So to encode a puzzle, you place atoms so their distances match how much each pair of stocks "interacts" in the puzzle.</p>
+    <p>The penalty requires <b>every pair of atoms to interact equally</b>. On a flat surface, at most 3 points can all be the same distance apart (a triangle). Four or more can't. So the penalty can't be drawn faithfully: the layout was off by 39% at 4 stocks and 88% at 20.</p>
+    <p>The result: at 4 stocks the atoms settled correctly 99% of the time, but into the wrong answer, because the drawing itself was wrong. From 6 stocks up, the atoms' favourite answer wasn't even a valid team.</p>
+   </div>
+   <div class="text">
+    <h3 style="margin-top:0">Attempt 2: let the atoms do what they naturally do</h3>
+    <p>Atoms close together <b>refuse to both switch on</b>. That's exactly the behaviour we want for risk: two stocks that move together shouldn't both be bought. So we stopped forcing the size rule into the layout and split the puzzle into three parts:</p>
+    <ul class="list">
+     <li><b>Risk goes into distances.</b> Stocks that move together are placed close, so they repel.</li>
+     <li><b>Return goes into a per-atom laser setting.</b> Each atom gets its own nudge toward "on", stronger for better-returning stocks.</li>
+     <li><b>The size rule becomes one dial.</b> A single overall laser setting controls how many atoms switch on. We calibrate it with test shots until about half switch on.</li>
+    </ul>
+    <p>Before simulating, we checked on paper that a correct dial setting exists for every one of the 41 puzzles. It does.</p>
+   </div>
+  </div>
+  <figure>
+   <svg viewBox="0 0 900 230" role="img" aria-label="Six atoms placed by stock correlation: oil companies XOM and CVX sit close and repel so only one switches on; spread-out atoms switch on freely; a single dial sets how many switch on">
+    <g font-size="14" fill="currentColor" text-anchor="middle">
+     <circle cx="80" cy="110" r="70" fill="none" stroke="currentColor" stroke-dasharray="4 6" opacity=".5"/>
+     <circle cx="60" cy="100" r="20" fill="#ff8fa3"/><text x="60" y="140">XOM</text>
+     <circle cx="112" cy="112" r="20" fill="none" stroke="currentColor" stroke-width="2"/><text x="112" y="152">CVX</text>
+     <text x="86" y="205">close: only one switches on</text>
+     <circle cx="300" cy="70" r="20" fill="#ff8fa3"/><text x="300" y="110">KO</text>
+     <circle cx="420" cy="150" r="20" fill="#ff8fa3"/><text x="420" y="190">NVDA</text>
+     <circle cx="520" cy="60" r="20" fill="none" stroke="currentColor" stroke-width="2"/><text x="520" y="100">PFE</text>
+     <circle cx="250" cy="170" r="20" fill="#ff8fa3"/><text x="250" y="210">JPM</text>
+     <text x="420" y="30">far apart: free to switch on; stronger return, stronger nudge</text>
+     <rect x="640" y="70" width="230" height="16" rx="8" fill="#463252"/>
+     <rect x="640" y="70" width="128" height="16" rx="8" fill="#ff8fa3"/>
+     <circle cx="768" cy="78" r="14" fill="#fff"/>
+     <text x="755" y="120">one dial: how many switch on</text>
+     <text x="755" y="140" fill="#8f7aa8">tuned with test shots</text>
+    </g>
+   </svg>
+   <figcaption>The correlation-only encoding, sketched (positions illustrative). Distance carries risk, each atom's own laser nudge carries return, and one dial enforces "pick half". Lit atoms are switched on.</figcaption>
+  </figure>
+  <div class="two">
+   <div>
+    <h3>Results: same atoms, new encoding</h3>
+    <div id="bars-atoms"></div>
+    <p class="small">How often the best team came up; average of 5 puzzles per size, noise-free simulation.</p>
+   </div>
+   <div class="text">
+    <h3>What this tells us</h3>
+    <p><b>The per-atom nudge is essential.</b> Without it (the version labelled "one shared laser", which is what Pasqal's current machines offer), the atoms know about risk but not about return, and they almost never find the best team.</p>
+    <p><b>With it, the typical team is excellent.</b> Even when not exactly the best, the teams the atoms chose scored 94% to 99% of the way from the worst valid team to the best.</p>
+    <p><b>At 10 stocks it found the best team 42% of the time</b>, three times more often than the best gate-based recipe (14%). The dip at 8 stocks follows the layout: for 3 of those 5 puzzles, the atom drawing was imperfect enough that its favourite valid team wasn't the true best.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="score">
+ <div class="wrap">
+  <h2>Scoreboard at 10 stocks</h2>
+  <p class="lede">The largest size where we simulated every method. Share of shots or attempts that landed on the single best team, out of 252 valid teams.</p>
+  <div id="bars-score"></div>
+  <p class="small">Quantum results are noise-free simulations. Ordinary results are on the same 5 puzzles.</p>
+ </div>
+</section>
+
+<section class="band alt" id="caveats">
+ <div class="wrap two">
+  <div class="text">
+   <h2>What to keep in mind</h2>
+   <ul class="list">
+    <li><b>No quantum speed-up is being claimed.</b> A simple greedy method solves these puzzles in under a millisecond. The project measures how close quantum methods get and how they scale, not whether they're faster.</li>
+    <li><b>Everything quantum so far is simulated and noise-free.</b> Real chips will do worse. The hardware study shows how much worse to expect.</li>
+    <li><b>The atom layout was idealised.</b> We let atoms sit anywhere; real machines place them on a fixed grid of trap positions.</li>
+    <li><b>The per-atom laser nudge isn't on Pasqal's current hardware.</b> Their current analog machines offer only one shared laser setting, so this result describes a more capable machine than exists today.</li>
+    <li><b>Calibrating the dial costs extra shots</b>: 2,400 test shots per puzzle on top of the 1,000 measured ones.</li>
+    <li><b>Fixing up answers afterwards flatters the atoms.</b> If you take each atom answer and greedily correct it to exactly half, the hit rate rises to 57% to 91%. But greedy alone nearly solves these puzzles, so we report the raw numbers as the headline.</li>
+    <li><b>Many puzzles have near-ties.</b> In about a third of them, the best and second-best teams differ by under 1%, so "found the exact best" is a strict test.</li>
+   </ul>
+  </div>
+  <div class="text">
+   <h2>Where things stand</h2>
+   <p>Built and tested: data, puzzles with answer keys, four ordinary methods, both gate-based recipes, the hardware study, and both atom encodings. 73 automated checks pass. The latest atom work is waiting to be saved.</p>
+   <h3>Possible next steps</h3>
+   <ul class="list">
+    <li>Add realistic noise to both quantum simulations for a fair comparison with real hardware.</li>
+    <li>Place atoms on Pasqal's real trap grids.</li>
+    <li>A cheaper starting state for the swap recipe, to make it fit on IBM's chip.</li>
+    <li>A few small real runs on IBM's chip (uses paid machine time; needs a go-ahead).</li>
+    <li>Figures and a written memo of the findings.</li>
+   </ul>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="words">
+ <div class="wrap">
+  <h2>Word list</h2>
+  <dl class="gloss">
+   <dt>Portfolio</dt><dd>The set of stocks you hold. Here: a team of exactly half the available stocks.</dd>
+   <dt>Return</dt><dd>How much a stock's price grew per year, on average, over 2021 to 2025.</dd>
+   <dt>Risk / covariance</dt><dd>How much stocks swing, alone and together. Covariance measures how much two stocks move in step.</dd>
+   <dt>Valid team</dt><dd>A pick with exactly the required number of stocks.</dd>
+   <dt>Qubit</dt><dd>A quantum switch. It gives a plain on or off only when measured.</dd>
+   <dt>Shot</dt><dd>One run of a quantum program, ending in one measured answer.</dd>
+   <dt>Penalty</dt><dd>An extra cost added to wrong-size picks, so that energy-seeking machines avoid them.</dd>
+   <dt>QUBO / energy</dt><dd>The puzzle rewritten as "find the lowest energy", the form quantum machines accept.</dd>
+   <dt>QAOA</dt><dd>A gate-based recipe that alternates "nudge toward good answers" and "shuffle", repeated p rounds.</dd>
+   <dt>Swap (XY) mixer</dt><dd>A QAOA shuffle that swaps stocks, so the number held never changes.</dd>
+   <dt>Dicke state</dt><dd>An even blend of every valid team, used as the swap recipe's starting point.</dd>
+   <dt>Transpiling</dt><dd>Rewriting a recipe so it fits a specific chip's wiring and allowed operations.</dd>
+   <dt>CVaR</dt><dd>Tuning a recipe to improve only its best shots instead of its average.</dd>
+   <dt>Neutral atom / Rydberg</dt><dd>Atoms held by lasers. Switched on (a "Rydberg" state) they repel close neighbours from also switching on.</dd>
+   <dt>Detuning</dt><dd>A laser setting that nudges atoms toward on or off. "Global" is one shared setting; "local" gives each atom its own.</dd>
+   <dt>Approximation ratio</dt><dd>Where an answer sits between the worst valid team (0) and the best (1).</dd>
+  </dl>
+ </div>
+</section>
+
+<script>
+{
+const stocks=[["AAPL",.155],["MSFT",.169],["NVDA",.534],["GOOGL",.26],["META",.182],["AMZN",.074],["HD",.078],["JPM",.215],["BAC",.146],["GS",.265],["XOM",.254],["CVX",.161],["JNJ",.085],["PFE",-.03],["UNH",.005],["PG",.033],["KO",.087],["WMT",.179],["CAT",.249],["NEE",.041]];
+const best=new Set(["NVDA","GOOGL","JPM","GS","XOM","JNJ","PG","KO","WMT","CAT"]);
+const pct=v=>(v>=0?"+":"−")+Math.abs(Math.round(v*100))+"%";
+document.getElementById("board").innerHTML=stocks.map(([t,m])=>`<div class="tile${best.has(t)?" on":""}"><div class="t">${t}</div><div class="m">${pct(m)} a year</div><span class="sw"></span></div>`).join("");
+
+const steps=[
+ ["Set up and tidy","Checked that every tool works: a laptop simulator, IBM's quantum chips and Pasqal's atom emulator. Fixed small gaps: a missing library, a missing settings template, and login details that were only placeholders.","Use the IBM account already saved on this computer, and never run anything on paid machines without asking."],
+ ["Collect the data","Downloaded five years of daily prices for 20 large US companies, two or three per industry, then worked out each stock's yearly return and how each pair moves together.","Use real data, saved inside the project, so results can be reproduced even if the download source changes."],
+ ["Build the puzzles","Made 41 puzzles: sizes 4, 6, … 20 stocks, with 5 random stock lists per size (one at 20). Pick exactly half. For each, every valid team was checked to get the answer key.","Several puzzles per size, so one lucky or unlucky puzzle doesn't decide a result."],
+ ["Rewrite for quantum machines","Turned each puzzle into the \"lowest energy\" form quantum machines accept, with a penalty for wrong-size picks. A check confirmed that the lowest energy is always the true best team.","Pick the penalty size with a short proof that it's big enough, but no bigger than needed."],
+ ["Ordinary methods first","Built four ordinary methods as the yardstick. Greedy was nearly perfect; the one-flip search failed.","Frame the project honestly: no speed-up is possible at this size; measure closeness and how it degrades."],
+ ["Spot the penalty wall","The one-flip failure showed that the penalty traps any one-switch-at-a-time method.","Test a rule-respecting version of each quantum method next to the penalty version."],
+ ["Gate-based quantum (QAOA)","Built both QAOA versions and checked the quantum circuits against an exact calculation. Ran sizes 4 to 10 on a simulator.","The swap version is clearly better; keep both to show the difference."],
+ ["Fit to a real IBM chip","Adapted every recipe to IBM's ibm_fez chip and estimated how often a shot runs without error.","Only small puzzles are worth real hardware time. A tuning trick (CVaR) was tried and dropped because it hurt."],
+ ["Neutral atoms, two ways","Copying the penalty into atoms failed: the geometry can't represent it. A new encoding that puts risk in distances, return in per-atom lasers, and the size rule in one dial worked well.","Report raw atom results as the headline, and list the idealisations next to them."]
+];
+document.getElementById("steps").innerHTML=steps.map(([h,w,d],i)=>`<li><div class="num">${i+1}</div><div><h3>${h}</h3><p>${w}</p><p class="why"><b>Decision:</b> ${d}</p></div></li>`).join("");
+
+const bars=(id,groups,max=1,fmt=v=>Math.round(v*100)+"%")=>{
+ document.getElementById(id).innerHTML=groups.map(([g,rows])=>(g?`<div class="grp">${g}</div>`:"")+`<div class="bars">`+rows.map(([l,v,hi])=>`<div class="row"><span>${l}</span><div class="track"><div class="fill${hi?" hi":""}" style="width:${Math.max(.6,v/max*100)}%"></div></div><span class="val">${fmt(v)}</span></div>`).join("")+`</div>`).join("");
+};
+const fine=v=>v<.01&&v>0?(v*100).toFixed(1)+"%":Math.round(v*100)+"%";
+bars("bars-classical",[["",[["Check everything",1,1],["Swap search",.996,1],["Greedy",.976,1],["Flip search",.093]]]]);
+const comb=n=>{let r=1;for(let k=1;k<=n/2;k++)r=r*(n/2+k)/k;return 1/r};
+bars("bars-qaoa",[4,6,8,10].map((n,i)=>[`${n} stocks`,[["Swap version",[.914,.596,.347,.136][i],1],["Penalty version",[.21,.061,.015,.005][i]],["Blind guess",comb(n)]]]),1,fine);
+bars("bars-hw",[["Penalty version",[["4 stocks · 18 ops",.92,1],["10 stocks · 174 ops",.51,1],["16 stocks · 503 ops",.16,1],["20 stocks · 737 ops",.06,1]]],["Swap version",[["4 stocks · 60 ops",.81],["10 stocks · 693 ops",.09],["16 stocks · 1,982 ops",.001],["20 stocks · 3,310 ops",0]]]],1,fine);
+bars("bars-atoms",[4,6,8,10].map((n,i)=>[`${n} stocks`,[["New: per-atom lasers",[.696,.603,.164,.417][i],1],["New: one shared laser",[.066,0,0,0][i]],["First try: penalty",[.2,0,0,0][i]]]]),1,fine);
+bars("bars-score",[["Ordinary computers",[["Check everything",1,1],["Swap search",1,1],["Greedy",.8,1]]],["Quantum, simulated",[["Atoms, per-atom lasers",.417,1],["QAOA swap version, 3 rounds",.136],["QAOA penalty version, 3 rounds",.005],["Atoms, penalty encoding",0]]],["For reference",[["Blind guess",1/252]]]],1,fine);
+
+const T=["GOOGL","HD","BAC","UNH","PG","CAT"],MU=[.2604,.0778,.1459,.0049,.033,.2494],
+S=[[.0968,.0238,.0265,.0113,.0061,.026],[.0238,.0563,.0249,.0136,.0138,.0238],[.0265,.0249,.0732,.0137,.0088,.0431],[.0113,.0136,.0137,.0923,.0119,.0084],[.0061,.0138,.0088,.0119,.03,.0026],[.026,.0238,.0431,.0084,.0026,.0852]];
+const score=x=>{let r=0,k=0;for(let i=0;i<6;i++)if(x[i]){r+=MU[i];for(let j=0;j<6;j++)if(x[j])k+=S[i][j]}return r-.5*k};
+const all=[];for(let m=0;m<64;m++){const x=[...Array(6)].map((_,i)=>m>>i&1);if(x.reduce((a,b)=>a+b)===3)all.push(score(x))}
+all.sort((a,b)=>b-a);
+let sel=[0,0,0,0,0,0];
+const pk=document.getElementById("picker"),out=document.getElementById("out");
+pk.innerHTML=T.map((t,i)=>`<button class="pick" type="button" id="pk${i}" data-i="${i}" aria-pressed="false"><span class="t">${t}</span><span class="m">${pct(MU[i])} a year</span></button>`).join("");
+const draw=()=>{
+ sel.forEach((v,i)=>document.getElementById("pk"+i).setAttribute("aria-pressed",v?"true":"false"));
+ const c=sel.reduce((a,b)=>a+b);
+ if(c<3){out.innerHTML=`<div class="big">${c} of 3</div><div class="soft">Pick ${3-c} more.</div>`;return}
+ const s=score(sel),rank=all.findIndex(v=>Math.abs(v-s)<1e-9)+1;
+ out.innerHTML=`<div class="big">Score ${s.toFixed(3)}</div><div class="soft">${rank===1?"That's the best of all 20 valid teams.":`Ranked ${rank} of 20 valid teams. The best scores ${all[0].toFixed(3)}.`}</div>`;
+};
+pk.addEventListener("click",e=>{const b=e.target.closest(".pick");if(!b)return;const i=+b.dataset.i;if(!sel[i]&&sel.reduce((a,b)=>a+b)>=3)return;sel[i]^=1;draw()});
+document.getElementById("reveal").addEventListener("click",()=>{sel=[1,0,1,0,0,1];draw()});
+document.getElementById("clear").addEventListener("click",()=>{sel=[0,0,0,0,0,0];draw()});
+draw();
+}
+</script>
+</body>
+</html>

@@ -65,3 +65,37 @@ def test_ground_state_check_and_solver_run():
 def test_unknown_variant_rejected():
     with pytest.raises(ValueError):
         neutral_atom(random_instance(4, 0), variant="local")
+
+
+# --- correlation-only encoding and post-processing ---------------------------
+
+from qpb.solvers.base import SampleSet  # noqa: E402
+from qpb.solvers.neutral_atom_corr import lagrangian_check, neutral_atom_corr  # noqa: E402
+from qpb.solvers.postprocess import repair  # noqa: E402
+
+
+def test_repair_makes_every_sample_feasible():
+    inst = random_instance(6, 0)
+    samples = SampleSet.from_samples([[1, 1, 1, 1, 1, 0], [0, 0, 0, 0, 0, 0], [1, 1, 1, 0, 0, 0]])
+    fixed = repair(samples, inst)
+    assert fixed.total == 3
+    assert (fixed.bitstrings.sum(axis=1) == inst.budget).all()
+    # an already-feasible sample is left alone
+    assert any((row == [1, 1, 1, 0, 0, 0]).all() for row in fixed.bitstrings)
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_ideal_lagrangian_best_b_state_is_the_optimum(seed):
+    inst = random_instance(7, seed)
+    inst.exact = brute_force(inst).to_dict(inst.tickers)
+    assert lagrangian_check(inst)["bestB_optimal"] is True
+
+
+def test_correlation_solver_runs_and_repairs():
+    inst = random_instance(4, 1)
+    inst.exact = brute_force(inst).to_dict(inst.tickers)
+    res = neutral_atom_corr(inst, variant="dmm", shots=200, calib_points=4, calib_shots=50)
+    assert res.samples.total == 200
+    assert (res.params["repaired"].bitstrings.sum(axis=1) == inst.budget).all()
+    for key in ["d_end", "ideal_hull_ok", "embedded_bestB_optimal", "calib_feasible_max"]:
+        assert key in res.params
